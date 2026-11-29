@@ -666,8 +666,11 @@ input[type="text"]:focus, select:focus { border-color: var(--accent-blue); }
 /* ============================================================
    RESPONSIVE
    ============================================================ */
+#hamburger { display: none; }
+
 @media (max-width: 900px) {
   :root { --sidebar-width: 0px; }
+  #hamburger { display: inline-flex; }
   #sidebar { transform: translateX(-240px); width: 240px; }
   #sidebar.open { transform: translateX(0); }
   #main-content { margin-left: 0; }

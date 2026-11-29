@@ -143,16 +143,17 @@ async function updateStatusDot() {
 // ----------------------------------------------------------------
 document.addEventListener('DOMContentLoaded', () => {
   // Wire up nav links
+  const sidebar = document.getElementById('sidebar');
   document.querySelectorAll('.nav-link').forEach(link => {
     link.addEventListener('click', e => {
       e.preventDefault();
       navigate(link.dataset.page);
+      sidebar?.classList.remove('open');
     });
   });
 
   // Mobile hamburger
   const hamburger = document.getElementById('hamburger');
-  const sidebar   = document.getElementById('sidebar');
   hamburger?.addEventListener('click', () => sidebar.classList.toggle('open'));
 
   // Check API health
