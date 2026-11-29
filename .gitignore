@@ -1,1 +1,7 @@
 ~$*.xlsx
+
+__pycache__/
+*.py[cod]
+.pytest_cache/
+data/mplads.db-wal
+data/mplads.db-shm
