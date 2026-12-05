@@ -442,6 +442,11 @@ button, input, select { font-family: inherit; }
   width: 100%;
 }
 
+/* Muted institutional tone for OpenStreetMap tiles */
+#india-map .leaflet-tile-pane {
+  filter: saturate(0.65) contrast(0.96);
+}
+
 /* ============================================================
    BUTTONS & INPUTS
    ============================================================ */
