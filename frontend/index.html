@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MPLADS Intelligence & Monitoring Platform</title>
+  <title>MPLADS Intelligence — Financial Monitoring &amp; Development Analytics</title>
 
-  <!-- Inter font (loaded from Google Fonts CDN) -->
+  <!-- Typography: Inter & IBM Plex Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
@@ -17,392 +17,343 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-  <!-- Our stylesheet -->
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+
+  <!-- Design System -->
   <link rel="stylesheet" href="css/style.css" />
 </head>
-
 <body>
+
+<div id="sidebar-backdrop"></div>
 
 <!-- ============================================================
      SIDEBAR
      ============================================================ -->
-<nav id="sidebar">
+<aside id="sidebar" aria-label="Primary Navigation">
   <div class="sidebar-brand">
-    <div class="brand-icon">📊</div>
-    <div class="brand-name">MPLADS Intelligence</div>
-    <div class="brand-sub">Monitoring Platform</div>
+    <div class="brand-mark">MI</div>
+    <div>
+      <div class="brand-name">MPLADS Intelligence</div>
+      <div class="brand-sub">Monitoring Platform</div>
+    </div>
   </div>
 
-  <div class="sidebar-nav">
-    <div class="nav-section-label">Main</div>
-
-    <a href="#" class="nav-link active" data-page="dashboard">
-      <span class="nav-icon">🏠</span> Dashboard
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Overview</div>
+    <a href="#dashboard" class="nav-link active" data-page="dashboard">
+      <i data-lucide="layout-dashboard" class="icon"></i>
+      <span>Dashboard</span>
     </a>
-    <a href="#" class="nav-link" data-page="projects">
-      <span class="nav-icon">🔍</span> MP Records
+    <a href="#projects" class="nav-link" data-page="projects">
+      <i data-lucide="database" class="icon"></i>
+      <span>Work Explorer</span>
     </a>
-    <a href="#" class="nav-link" data-page="anomalies">
-      <span class="nav-icon">🚩</span> Anomalies
+    <a href="#anomalies" class="nav-link" data-page="anomalies">
+      <i data-lucide="shield-alert" class="icon"></i>
+      <span>Anomaly Detection</span>
     </a>
 
     <div class="nav-section-label">Analytics</div>
-
-    <a href="#" class="nav-link" data-page="analytics">
-      <span class="nav-icon">📈</span> Financial Analytics
+    <a href="#analytics" class="nav-link" data-page="analytics">
+      <i data-lucide="line-chart" class="icon"></i>
+      <span>Financial Analytics</span>
     </a>
-    <a href="#" class="nav-link" data-page="geo">
-      <span class="nav-icon">🗺️</span> Geographical Map
+    <a href="#geo" class="nav-link" data-page="geo">
+      <i data-lucide="map" class="icon"></i>
+      <span>Geographic Analytics</span>
     </a>
 
-    <div class="nav-section-label">Info</div>
-
-    <a href="#" class="nav-link" data-page="about">
-      <span class="nav-icon">ℹ️</span> About & Methodology
+    <div class="nav-section-label">Outputs &amp; Reference</div>
+    <a href="#reports" class="nav-link" data-page="reports">
+      <i data-lucide="file-text" class="icon"></i>
+      <span>Reports</span>
     </a>
-  </div>
-
-  <div class="data-notice">
-    Data: api.empoweredindian.in<br>
-    Cached: Aug 2026 · 775 MP Records
-  </div>
+    <a href="#about" class="nav-link" data-page="about">
+      <i data-lucide="book-open" class="icon"></i>
+      <span>Methodology</span>
+    </a>
+  </nav>
 
   <div class="sidebar-footer">
-    MP-level summary data only.<br>
-    Anomalies ≠ wrongdoing.
+    <strong>Granularity:</strong> MP / Constituency<br />
+    <strong>Source:</strong> api.empoweredindian.in<br />
+    Statistical flags ≠ legal findings
   </div>
-</nav>
+</aside>
 
 <!-- ============================================================
-     MAIN CONTENT
+     MAIN SHELL
      ============================================================ -->
 <div id="main-content">
 
-  <!-- Top Bar -->
+  <!-- Top Navigation Bar -->
   <header id="topbar">
-    <div style="display:flex;align-items:center;gap:12px">
-      <button id="hamburger" class="btn btn-outline btn-sm" aria-label="Toggle menu">☰</button>
-      <span id="topbar-title" class="topbar-title">Dashboard Overview</span>
-    </div>
-    <div class="topbar-right">
-      <div class="status-badge">
-        <div id="status-dot" class="status-dot"></div>
-        <span id="status-text">Connecting…</span>
+    <div class="topbar-left">
+      <button id="hamburger" class="btn btn-outline btn-sm" aria-label="Toggle navigation">
+        <i data-lucide="menu" class="icon"></i>
+      </button>
+      <div class="breadcrumb" aria-label="Breadcrumb">
+        <span class="breadcrumb-root">MPLADS Intelligence</span>
+        <span class="breadcrumb-sep">/</span>
+        <span id="topbar-title" class="breadcrumb-current">Dashboard</span>
       </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="freshness-pill" title="Source API cache timestamp">
+        <i data-lucide="calendar" class="icon icon-sm"></i>
+        <span id="freshness-text">Snapshot: Aug 2026</span>
+      </div>
+      <div class="freshness-pill" title="Backend API status">
+        <span id="status-dot" class="status-dot"></span>
+        <span id="status-text">Connecting</span>
+      </div>
+      <button id="btn-refresh" class="btn btn-outline btn-sm" title="Reload current view">
+        <i data-lucide="refresh-cw" class="icon icon-sm"></i>
+        <span>Refresh</span>
+      </button>
     </div>
   </header>
 
   <!-- =====================================================
        PAGE: DASHBOARD
        ===================================================== -->
-  <section id="page-dashboard" class="page active">
+  <main id="page-dashboard" class="page active">
     <div class="page-header">
-      <div class="page-title">MPLADS Overview</div>
-      <div class="page-subtitle">
-        Members of Parliament Local Area Development Scheme — Analytical Platform
+      <div>
+        <h1 class="page-title">MPLADS Intelligence</h1>
+        <p class="page-subtitle">Financial Monitoring &amp; Development Analytics</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-outline btn-sm" onclick="window._nav('reports')">
+          <i data-lucide="download" class="icon icon-sm"></i>
+          <span>Export Reports</span>
+        </button>
       </div>
     </div>
 
-    <!-- KPI cards injected here -->
-    <div id="dashboard-kpis">
-      <div class="state-container"><div class="spinner"></div><p>Loading…</p></div>
-    </div>
-
-    <!-- Charts injected here -->
+    <div id="dashboard-kpis"></div>
     <div id="dashboard-charts"></div>
-
-    <!-- Top risk table injected here -->
-    <div id="dashboard-top-risk"></div>
-  </section>
+    <div id="dashboard-recent-anomalies"></div>
+  </main>
 
   <!-- =====================================================
-       PAGE: PROJECTS (MP Records)
+       PAGE: WORK EXPLORER (MP Records)
        ===================================================== -->
   <section id="page-projects" class="page">
     <div class="page-header">
-      <div class="page-title">MP Records Explorer</div>
-      <div class="page-subtitle">Search and filter all 775 MP/constituency records</div>
+      <div>
+        <h1 class="page-title">Work Explorer</h1>
+        <p class="page-subtitle">Search, filter, and inspect constituency-level MPLADS financial and works records</p>
+      </div>
     </div>
 
-    <!-- Filters bar -->
-    <div class="filters-bar">
+    <div id="projects-filters-bar" class="filters-bar">
       <div class="filter-group">
-        <span class="filter-label">Search</span>
-        <input type="text" id="proj-search" class="search-input"
-               placeholder="MP name, constituency, state…"
-               oninput="window._projSearch(this.value)" />
+        <div class="input-icon-wrap">
+          <i data-lucide="search" class="icon icon-sm"></i>
+          <input type="text" id="proj-search" class="search-input"
+                 placeholder="Search MP, constituency, or state…"
+                 aria-label="Search MP records" />
+        </div>
       </div>
       <div class="filter-group">
-        <span class="filter-label">State</span>
-        <select id="proj-filter-state" onchange="window._applyProjFilters()">
+        <label class="filter-label" for="proj-filter-state">State</label>
+        <select id="proj-filter-state">
           <option value="">All States</option>
         </select>
       </div>
       <div class="filter-group">
-        <span class="filter-label">House</span>
-        <select id="proj-filter-house" onchange="window._applyProjFilters()">
-          <option value="">All</option>
+        <label class="filter-label" for="proj-filter-house">House</label>
+        <select id="proj-filter-house">
+          <option value="">All Houses</option>
         </select>
       </div>
       <div class="filter-group">
-        <span class="filter-label">Risk Level</span>
-        <select id="proj-filter-risk" onchange="window._applyProjFilters()">
+        <label class="filter-label" for="proj-filter-risk">Risk</label>
+        <select id="proj-filter-risk">
           <option value="">All Levels</option>
+          <option value="CRITICAL">Critical</option>
           <option value="HIGH">High</option>
           <option value="MEDIUM">Medium</option>
           <option value="LOW">Low</option>
         </select>
       </div>
-      <button class="btn btn-outline btn-sm" onclick="window._clearProjFilters()">Clear</button>
+      <button id="proj-clear-btn" class="btn btn-ghost btn-sm">Clear filters</button>
     </div>
 
-    <!-- Table injected here -->
-    <div id="projects-table-container">
-      <div class="state-container"><div class="spinner"></div><p>Loading…</p></div>
-    </div>
-
-    <!-- Pagination injected here -->
+    <div id="projects-table-container"></div>
     <div id="projects-pagination"></div>
   </section>
 
   <!-- =====================================================
-       PAGE: ANOMALIES
+       PAGE: ANOMALY DETECTION
        ===================================================== -->
   <section id="page-anomalies" class="page">
     <div class="page-header">
-      <div class="page-title">Anomaly Detection</div>
-      <div class="page-subtitle">
-        Records flagged as statistically unusual by the Isolation Forest model
+      <div>
+        <h1 class="page-title">Anomaly Detection</h1>
+        <p class="page-subtitle">Statistical outlier analysis via Isolation Forest and peer-group comparison</p>
       </div>
     </div>
 
-    <div class="disclaimer-box" style="margin-bottom:16px">
-      ⚠️ <strong>Important reminder:</strong> An anomaly indicates a statistical pattern that differs significantly from typical records. It does <em>not</em> prove or suggest fraud, corruption, or wrongdoing. These findings are analytical indicators for further administrative review only.
+    <div class="notice-banner notice-warning">
+      <i data-lucide="shield-alert" class="icon"></i>
+      <div>
+        <strong>Analytical Disclaimer:</strong> Anomalies identify statistical patterns that deviate from peer norms. They do <strong>not</strong> prove fraud, corruption, or wrongdoing, and require administrative verification.
+      </div>
     </div>
 
-    <!-- Filter bar for anomalies -->
-    <div class="filters-bar">
+    <div id="anomalies-summary-kpis"></div>
+
+    <div id="anomalies-filters-bar" class="filters-bar">
       <div class="filter-group">
-        <span class="filter-label">Level</span>
+        <label class="filter-label" for="anom-filter-level">Anomaly Level</label>
         <select id="anom-filter-level">
           <option value="">All Levels</option>
+          <option value="CRITICAL">Critical</option>
           <option value="HIGH">High</option>
           <option value="MEDIUM">Medium</option>
           <option value="LOW">Low</option>
         </select>
       </div>
       <div class="filter-group">
-        <span class="filter-label">State</span>
-        <input type="text" id="anom-filter-state" placeholder="e.g. Bihar" style="width:140px" />
+        <label class="filter-label" for="anom-filter-state">State</label>
+        <select id="anom-filter-state">
+          <option value="">All States</option>
+        </select>
       </div>
       <div class="filter-group">
-        <span class="filter-label">Min Score</span>
-        <input type="text" id="anom-filter-minscore" placeholder="e.g. 50" style="width:80px" />
+        <label class="filter-label" for="anom-filter-minscore">Min Score</label>
+        <input type="number" id="anom-filter-minscore" placeholder="0–100" min="0" max="100" style="width:90px" />
       </div>
-      <button class="btn btn-primary btn-sm" onclick="window._applyAnomalyFilters()">Apply</button>
-      <button class="btn btn-outline btn-sm" onclick="window._clearAnomalyFilters()">Clear</button>
+      <button id="anom-apply-btn" class="btn btn-primary btn-sm">
+        <i data-lucide="filter" class="icon icon-sm"></i>
+        <span>Apply</span>
+      </button>
+      <button id="anom-clear-btn" class="btn btn-ghost btn-sm">Clear</button>
     </div>
 
-    <!-- Chart injected here -->
     <div id="anomaly-chart-wrap"></div>
-
-    <!-- Table injected here -->
-    <div id="anomalies-table-container">
-      <div class="state-container"><div class="spinner"></div><p>Loading…</p></div>
-    </div>
-
-    <!-- Pagination -->
+    <div id="anomalies-table-container"></div>
     <div id="anomalies-pagination"></div>
   </section>
 
   <!-- =====================================================
-       PAGE: ANALYTICS
+       PAGE: FINANCIAL ANALYTICS
        ===================================================== -->
   <section id="page-analytics" class="page">
     <div class="page-header">
-      <div class="page-title">Financial Analytics</div>
-      <div class="page-subtitle">State-wise allocation, expenditure, utilization and risk metrics</div>
+      <div>
+        <h1 class="page-title">Financial Analytics</h1>
+        <p class="page-subtitle">Allocation, expenditure, unspent balances, and state-level comparative metrics</p>
+      </div>
     </div>
 
-    <!-- Content injected here -->
-    <div id="analytics-content">
-      <div class="state-container"><div class="spinner"></div><p>Loading…</p></div>
-    </div>
+    <div id="analytics-content"></div>
   </section>
 
   <!-- =====================================================
-       PAGE: GEOGRAPHICAL MAP
+       PAGE: GEOGRAPHIC ANALYTICS
        ===================================================== -->
   <section id="page-geo" class="page">
     <div class="page-header">
-      <div class="page-title">Geographical Analytics</div>
-      <div class="page-subtitle">State and Union Territory level MPLADS overview</div>
+      <div>
+        <h1 class="page-title">Geographic Analytics</h1>
+        <p class="page-subtitle">State and Union Territory aggregate utilization and allocation overview</p>
+      </div>
     </div>
 
-    <div id="geo-content">
-      <div class="state-container"><div class="spinner"></div><p>Loading…</p></div>
-    </div>
+    <div id="geo-content"></div>
   </section>
 
   <!-- =====================================================
-       PAGE: ABOUT & METHODOLOGY
+       PAGE: REPORTS
+       ===================================================== -->
+  <section id="page-reports" class="page">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Reports</h1>
+        <p class="page-subtitle">Download structured datasets and analytical summaries in CSV format</p>
+      </div>
+    </div>
+
+    <div id="reports-content"></div>
+  </section>
+
+  <!-- =====================================================
+       PAGE: METHODOLOGY
        ===================================================== -->
   <section id="page-about" class="page">
     <div class="page-header">
-      <div class="page-title">About & Methodology</div>
-      <div class="page-subtitle">Data sources, analytical methodology, and limitations</div>
+      <div>
+        <h1 class="page-title">Methodology &amp; Limitations</h1>
+        <p class="page-subtitle">Data provenance, feature engineering, anomaly detection, and risk scoring architecture</p>
+      </div>
     </div>
 
-    <div class="about-section">
+    <div class="notice-banner notice-info">
+      <i data-lucide="info" class="icon"></i>
+      <div>
+        <strong>Educational Scope:</strong> Independent educational analytics platform built with Python, Flask, SQLite, scikit-learn, Chart.js, and Leaflet.js. Not an official Government of India audit system.
+      </div>
+    </div>
 
-      <div class="disclaimer-box">
-        ⚠️ <strong>Educational Project:</strong> This platform is an independent educational project built to learn and demonstrate real-world application development. It is not an official government tool and does not make legal findings of any kind.
+    <div class="methodology-layout">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Data Source &amp; Granularity</div></div>
+        <div class="card-body">
+          <p>Data is sourced from the public MPLADS MP Summary endpoint (<code>api.empoweredindian.in/api/summary/mps</code>) covering 775 MP/constituency summary records.</p>
+          <ul>
+            <li><strong>Available:</strong> MP name, house, state, constituency, allocation, expenditure, unspent balance, utilization %, completion rate, recommended/completed/pending works, payment gap %.</li>
+            <li><strong>Unavailable:</strong> Individual project IDs, start/end dates, contractor identifiers, implementing agencies, and project GPS coordinates.</li>
+          </ul>
+        </div>
       </div>
 
-      <h2>What is MPLADS?</h2>
-      <p>
-        MPLADS (Members of Parliament Local Area Development Scheme) is a Government of India scheme under which Members of Parliament recommend development works in their constituencies. These include roads, educational facilities, healthcare infrastructure, drinking water supply, public utilities, and other local development activities. Each MP receives an annual entitlement to recommend works up to a specified limit.
-      </p>
-
-      <h2>Purpose of This Platform</h2>
-      <p>
-        This platform uses publicly available MPLADS summary data to identify constituencies whose financial utilization, work completion, and payment patterns differ significantly from typical patterns. The goal is educational: to demonstrate how data engineering, machine learning, and analytical dashboards can support transparency in public fund monitoring.
-      </p>
-
-      <h2>Data Source</h2>
-      <ul>
-        <li><strong>Source:</strong> api.empoweredindian.in (MPLADS MP Summary API)</li>
-        <li><strong>Endpoint:</strong> <code>/api/summary/mps?page=1&limit=800</code></li>
-        <li><strong>Records:</strong> 775 MP/constituency-level summary records</li>
-        <li><strong>Granularity:</strong> One record per MP/constituency — not individual project-level data</li>
-        <li><strong>Cache date:</strong> August 2026</li>
-        <li><strong>Access:</strong> Publicly accessible, no authentication required</li>
-      </ul>
-
-      <h2>Available Data Fields</h2>
-      <p>The following fields are available from the source API:</p>
-      <ul>
-        <li>MP name, house (Lok Sabha / Rajya Sabha), state, constituency</li>
-        <li>Allocated amount, total expenditure, unspent amount</li>
-        <li>Utilization percentage, completion rate</li>
-        <li>Recommended works count, completed works count, pending works</li>
-        <li>Completed works value, in-progress payments, payment gap percentage</li>
-      </ul>
-      <p><strong>Not available:</strong> Individual project IDs, project start/end dates, contractor information, geographical coordinates, implementing agency details.</p>
-
-      <h2>Data Processing Pipeline</h2>
-      <ul>
-        <li><strong>Cleaning:</strong> Column name standardization, numeric type conversion, duplicate removal</li>
-        <li><strong>Validation:</strong> Range checks, logical consistency checks (e.g. completed vs recommended works), flagging of anomalous values</li>
-        <li><strong>Feature Engineering:</strong> 8 derived features created from raw fields (unspent ratio, pending work ratio, completion-utilization gap, etc.)</li>
-        <li><strong>Missing value handling:</strong> Median imputation applied before ML model training only</li>
-      </ul>
-
-      <h2>Anomaly Detection Methodology</h2>
-      <p>
-        The platform uses the <strong>Isolation Forest</strong> algorithm from scikit-learn. Isolation Forest is an unsupervised anomaly detection method that identifies records which are easiest to isolate from the rest of the data — these tend to be statistically unusual observations.
-      </p>
-      <ul>
-        <li>Model trained on 11 numerical features</li>
-        <li>Contamination parameter: 10% (approximately 10% of records treated as potential anomalies)</li>
-        <li>Standard scaling applied before training</li>
-        <li>Output: anomaly flag (-1 = flagged, 1 = normal) and anomaly score (0–100)</li>
-      </ul>
-      <p>
-        Additionally, statistical comparison against peer records (median ± standard deviation) generates natural-language explanations for each flagged record.
-      </p>
-
-      <h2>Risk Scoring Methodology</h2>
-      <p>The composite risk score (0–100) is computed from five components:</p>
-      <ul>
-        <li><strong>Financial Utilization Risk</strong> (max 25 pts): Low fund utilization increases this component</li>
-        <li><strong>Work Completion Risk</strong> (max 25 pts): Low completion rate increases this component</li>
-        <li><strong>Payment Gap Risk</strong> (max 20 pts): Higher payment-gap percentages increase this component</li>
-        <li><strong>Utilization-Completion Mismatch</strong> (max 15 pts): Large difference between utilization and completion increases this component</li>
-        <li><strong>AI Anomaly Component</strong> (max 15 pts): Isolation Forest anomaly score contribution</li>
-      </ul>
-      <p>
-        Risk levels: <strong>LOW</strong> (0–39), <strong>MEDIUM</strong> (40–59), <strong>HIGH</strong> (60–79), <strong>CRITICAL</strong> (80–100). These thresholds are prototype heuristics and have not been validated against official audit findings.
-      </p>
-
-      <h2>Important Limitations</h2>
-      <ul>
-        <li>Data is MP/constituency-level summary only. Individual project analysis is not possible.</li>
-        <li>No contractor information is available. Vendor-network analysis cannot be performed.</li>
-        <li>No geographical coordinates are available. Project-level mapping is not possible.</li>
-        <li>No timeline data (start/end dates) is available. Delay analysis cannot be performed.</li>
-        <li>API data is cached from August 2026 and may not reflect the current state.</li>
-        <li>Risk thresholds are prototype values and have not been calibrated against official audit standards.</li>
-        <li>The Isolation Forest model has no labeled training data (no verified fraud cases). It detects statistical outliers only.</li>
-      </ul>
-
-      <h2>What "Anomaly" Means</h2>
-      <div class="disclaimer-box">
-        An anomaly score or risk score does <strong>not</strong> prove, suggest, or imply fraud, corruption, or wrongdoing of any kind. A statistically unusual record may be the result of a legitimate exceptional circumstance, a recently initiated implementation cycle, a data quality issue in the source system, an unusual but entirely valid implementation pattern, or administrative factors not captured in the available data. The platform uses the terminology "flagged for review" rather than "fraud detected."
+      <div class="card">
+        <div class="card-header"><div class="card-title">Anomaly Detection (Isolation Forest)</div></div>
+        <div class="card-body">
+          <p>Because verified fraud labels do not exist, unsupervised <strong>Isolation Forest</strong> (<code>contamination=0.10</code>, <code>StandardScaler</code>) is trained on 11 engineered numerical features.</p>
+          <ul>
+            <li>Identifies observations with unusual combinations of utilization, completion, and payment indicators.</li>
+            <li>Generates natural-language explanations by comparing records against peer medians and standard deviations.</li>
+          </ul>
+        </div>
       </div>
 
-      <h2>Technology Stack</h2>
-      <ul>
-        <li><strong>Frontend:</strong> HTML5, CSS3, Vanilla JavaScript, Chart.js</li>
-        <li><strong>Backend:</strong> Python, Flask, Flask-CORS</li>
-        <li><strong>Database:</strong> SQLite</li>
-        <li><strong>Data Engineering:</strong> pandas, NumPy, openpyxl</li>
-        <li><strong>Machine Learning:</strong> scikit-learn (Isolation Forest, StandardScaler)</li>
-      </ul>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Composite Risk Scoring (v2)</div></div>
+        <div class="card-body">
+          <p>Each record receives a transparent 0–100 score across five weighted components:</p>
+          <ul>
+            <li><strong>Fund Utilization Risk:</strong> up to 25 pts (low utilization)</li>
+            <li><strong>Work Completion Risk:</strong> up to 25 pts (low completion rate)</li>
+            <li><strong>Payment Gap Risk:</strong> up to 20 pts (high in-progress payment gap)</li>
+            <li><strong>Utilization-Completion Mismatch:</strong> up to 15 pts</li>
+            <li><strong>AI Anomaly Contribution:</strong> up to 15 pts</li>
+          </ul>
+        </div>
+      </div>
 
+      <div class="card">
+        <div class="card-header"><div class="card-title">Known Data Quality &amp; Analytical Limitations</div></div>
+        <div class="card-body">
+          <ul>
+            <li>Some source records report <code>completedWorksCount &gt; recommendedWorksCount</code>, resulting in negative <code>pendingWorks</code>.</li>
+            <li>Source data is a cached snapshot (August 2026) and may lag live portal updates.</li>
+            <li>Risk thresholds (LOW 0–39, MEDIUM 40–59, HIGH 60–79, CRITICAL 80–100) are prototype heuristics, not official audit standards.</li>
+          </ul>
+        </div>
+      </div>
     </div>
   </section>
 
-</div><!-- end #main-content -->
+</div>
 
-<!-- ============================================================
-     SCRIPTS
-     (type="module" enables ES6 import/export)
-     ============================================================ -->
+<div id="toast-container" aria-live="polite"></div>
+
 <script type="module" src="js/app.js"></script>
-
-<script>
-// ---- Filter wiring for Projects page ----
-// These use a small delay so the user stops typing before searching.
-let searchTimer;
-window._projSearch = (val) => {
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => {
-    window._projState = window._projState || {};
-    window._projState.search = val;
-    window._applyProjFilters();
-  }, 350);
-};
-
-window._applyProjFilters = () => {
-  // This is called from HTML. The actual state+load is in projects.js.
-  // We import it lazily via the module's global exposure.
-  import('./js/projects.js').then(m => {
-    // Update state from DOM and reload
-    const s = document.getElementById('proj-filter-state')?.value || '';
-    const h = document.getElementById('proj-filter-house')?.value || '';
-    const r = document.getElementById('proj-filter-risk')?.value || '';
-    const q = document.getElementById('proj-search')?.value || '';
-    // Trigger reload via the module-exposed function
-    if (window._projApplyFilters) window._projApplyFilters(s, h, r, q);
-  });
-};
-
-window._clearProjFilters = () => {
-  document.getElementById('proj-search').value       = '';
-  document.getElementById('proj-filter-state').value = '';
-  document.getElementById('proj-filter-house').value = '';
-  document.getElementById('proj-filter-risk').value  = '';
-  if (window._projApplyFilters) window._projApplyFilters('','','','');
-};
-
-window._clearAnomalyFilters = () => {
-  document.getElementById('anom-filter-level').value    = '';
-  document.getElementById('anom-filter-state').value    = '';
-  document.getElementById('anom-filter-minscore').value = '';
-  window._applyAnomalyFilters();
-};
-</script>
-
 </body>
 </html>

@@ -1,19 +1,15 @@
 /**
  * MPLADS Intelligence & Monitoring Platform
- * geo.js — State-level Geographical Analytics using Leaflet.js
- *
- * Note: Individual project/constituency coordinates are NOT available
- * in the source API. This page displays verified state/UT-level
- * aggregate summaries anchored to state reference coordinates.
+ * geo.js — State-level Geographic Analytics (Leaflet.js)
  */
 
 import { fetchFinancialAnalytics } from './api.js';
-import { showLoading, showError, fmt, fmtCrore } from './app.js';
+import { showSkeletons, showError, fmt, fmtCrore, renderIcons, escapeHtml } from './app.js';
 
 let geoLoaded = false;
 let mapInstance = null;
+let stateLayers = {};
 
-// Standard reference coordinates (lat, lng) for Indian States & UTs
 const STATE_COORDS = {
   'Andhra Pradesh': [15.9129, 79.7400],
   'Arunachal Pradesh': [28.2180, 94.7278],
@@ -57,15 +53,15 @@ const STATE_COORDS = {
 };
 
 function getUtilColor(util) {
-  if (util >= 75) return '#059669';
-  if (util >= 50) return '#d97706';
-  if (util >= 25) return '#ea580c';
-  return '#dc2626';
+  if (util >= 75) return '#21865B';
+  if (util >= 50) return '#D69A32';
+  if (util >= 25) return '#D96B27';
+  return '#C94C4C';
 }
 
-export async function initGeo() {
-  if (geoLoaded) {
-    if (mapInstance) setTimeout(() => mapInstance.invalidateSize(), 100);
+export async function initGeo(force = false) {
+  if (geoLoaded && !force) {
+    if (mapInstance) setTimeout(() => mapInstance.invalidateSize(), 80);
     return;
   }
   geoLoaded = true;
@@ -73,44 +69,73 @@ export async function initGeo() {
 }
 
 async function loadGeo() {
-  showLoading('geo-content');
+  showSkeletons('geo-content', 4);
   try {
     const financial = await fetchFinancialAnalytics();
     renderGeo(financial.state_summary || []);
+    renderIcons();
   } catch (err) {
     showError('geo-content', err.message);
   }
 }
 
 function renderGeo(states) {
+  const options = states
+    .filter(s => STATE_COORDS[s.state])
+    .map(s => `<option value="${escapeHtml(s.state)}">${escapeHtml(s.state)}</option>`)
+    .join('');
+
   document.getElementById('geo-content').innerHTML = `
-    <div class="disclaimer-box" style="margin-bottom:16px">
-      ℹ️ <strong>Geographical Granularity Notice:</strong> Individual project/work GPS coordinates are not provided by the source MPLADS API. This map shows <strong>verified State/UT-level aggregates</strong> (sized by MP count, colored by average fund utilization).
+    <div class="notice-banner notice-info">
+      <i data-lucide="map" class="icon"></i>
+      <div>
+        <strong>Geographic Granularity:</strong> Individual project coordinates are not provided in the source API. This map displays verified <strong>State/UT aggregate summaries</strong> anchored to state reference coordinates.
+      </div>
     </div>
 
-    <div class="card" style="margin-bottom:20px">
+    <div class="filters-bar">
+      <div class="filter-group">
+        <label class="filter-label" for="geo-state-select">Focus State / UT</label>
+        <select id="geo-state-select">
+          <option value="">All India Overview</option>
+          ${options}
+        </select>
+      </div>
+      <div style="margin-left:auto;display:flex;gap:14px;font-size:12px;color:var(--text-secondary);flex-wrap:wrap">
+        <span><span style="color:#21865B">●</span> ≥ 75% Util</span>
+        <span><span style="color:#D69A32">●</span> 50–74%</span>
+        <span><span style="color:#D96B27">●</span> 25–49%</span>
+        <span><span style="color:#C94C4C">●</span> &lt; 25%</span>
+      </div>
+    </div>
+
+    <div class="card">
       <div class="card-header">
         <div>
-          <div class="card-title">State-Wise Fund Utilization Map</div>
-          <div class="card-subtitle">Click any state circle for allocation, expenditure, and completion details</div>
-        </div>
-        <div style="display:flex;gap:12px;font-size:.78rem;align-items:center;flex-wrap:wrap">
-          <span><strong style="color:#059669">●</strong> ≥75%</span>
-          <span><strong style="color:#d97706">●</strong> 50–74%</span>
-          <span><strong style="color:#ea580c">●</strong> 25–49%</span>
-          <span><strong style="color:#dc2626">●</strong> &lt;25%</span>
+          <div class="card-title">State-Wise Utilization &amp; Allocation Map</div>
+          <div class="card-subtitle">Circle size scales with MP count; color indicates average fund utilization</div>
         </div>
       </div>
       <div class="card-body" style="padding:0">
-        <div id="india-map" style="height:480px;width:100%;"></div>
+        <div id="india-map" style="height:500px;width:100%;"></div>
       </div>
-    </div>
-  `;
+    </div>`;
 
-  setTimeout(() => {
+  document.getElementById('geo-state-select')?.addEventListener('change', e => {
+    const val = e.target.value;
+    if (!mapInstance) return;
+    if (!val) {
+      mapInstance.setView([22.5, 79.0], 5);
+    } else if (STATE_COORDS[val]) {
+      mapInstance.setView(STATE_COORDS[val], 7);
+      stateLayers[val]?.openPopup();
+    }
+  });
+
+  requestAnimationFrame(() => {
     if (typeof L === 'undefined') {
       document.getElementById('india-map').innerHTML =
-        '<div class="state-container"><p class="state-desc">Leaflet.js could not be loaded. Check internet connection.</p></div>';
+        '<div class="state-container"><div class="state-title">Map library unavailable</div><div class="state-desc">Leaflet.js could not be loaded.</div></div>';
       return;
     }
 
@@ -118,11 +143,12 @@ function renderGeo(states) {
       mapInstance.remove();
       mapInstance = null;
     }
+    stateLayers = {};
 
     mapInstance = L.map('india-map').setView([22.5, 79.0], 5);
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors',
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap &copy; CARTO',
       maxZoom: 10,
       minZoom: 4,
     }).addTo(mapInstance);
@@ -132,26 +158,27 @@ function renderGeo(states) {
       if (!coords) return;
 
       const color = getUtilColor(s.avg_utilization || 0);
-      const radius = Math.max(7, Math.min(26, Math.sqrt(s.mp_count || 1) * 3.2));
+      const radius = Math.max(7, Math.min(24, Math.sqrt(s.mp_count || 1) * 3.1));
 
       const circle = L.circleMarker(coords, {
         radius,
         color,
         fillColor: color,
         fillOpacity: 0.65,
-        weight: 2,
+        weight: 1.5,
       }).addTo(mapInstance);
 
       circle.bindPopup(`
-        <div style="min-width:190px;font-family:Inter,sans-serif;font-size:13px;line-height:1.5">
-          <div style="font-weight:700;font-size:14px;margin-bottom:4px;color:#1a2744">${s.state}</div>
-          <div><strong>MPs:</strong> ${s.mp_count}</div>
-          <div><strong>Allocated:</strong> ${fmtCrore(s.total_allocated)}</div>
-          <div><strong>Expenditure:</strong> ${fmtCrore(s.total_expenditure)}</div>
-          <div><strong>Avg Utilization:</strong> ${fmt(s.avg_utilization)}%</div>
-          <div><strong>Avg Completion:</strong> ${fmt(s.avg_completion_rate)}%</div>
+        <div style="min-width:190px;font-family:Inter,sans-serif;font-size:12.5px;line-height:1.5;color:#172334">
+          <div style="font-weight:600;font-size:13.5px;margin-bottom:4px;border-bottom:1px solid #E3E8EF;padding-bottom:4px">${escapeHtml(s.state)}</div>
+          <div>MP Records: <strong>${s.mp_count}</strong></div>
+          <div>Allocated: <strong>${fmtCrore(s.total_allocated)}</strong></div>
+          <div>Expenditure: <strong>${fmtCrore(s.total_expenditure)}</strong></div>
+          <div>Avg Utilization: <strong>${fmt(s.avg_utilization)}%</strong></div>
+          <div>Avg Completion: <strong>${fmt(s.avg_completion_rate)}%</strong></div>
         </div>
       `);
+      stateLayers[s.state] = circle;
     });
-  }, 60);
+  });
 }

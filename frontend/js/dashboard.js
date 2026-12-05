@@ -1,10 +1,10 @@
 /**
  * MPLADS Intelligence & Monitoring Platform
- * dashboard.js — Dashboard page logic
+ * dashboard.js — Institutional Overview Dashboard
  */
 
-import { fetchSummary, fetchFinancialAnalytics, fetchRiskAnalytics } from './api.js';
-import { showLoading, showError, fmt, fmtCrore, riskBadge } from './app.js';
+import { fetchSummary, fetchFinancialAnalytics, fetchRiskAnalytics, fetchAnomalies } from './api.js';
+import { showKpiSkeleton, showSkeletons, showError, fmt, fmtCrore, riskBadge, renderIcons, escapeHtml } from './app.js';
 import {
   drawAllocVsExp,
   drawUtilizationDoughnut,
@@ -14,29 +14,32 @@ import {
 
 let dashboardLoaded = false;
 
-export async function initDashboard() {
-  if (dashboardLoaded) return;
+export async function initDashboard(force = false) {
+  if (dashboardLoaded && !force) return;
   dashboardLoaded = true;
   await loadDashboard();
 }
 
 async function loadDashboard() {
-  showLoading('dashboard-kpis');
-  showLoading('dashboard-charts');
+  showKpiSkeleton('dashboard-kpis');
+  showSkeletons('dashboard-charts', 4);
+  document.getElementById('dashboard-recent-anomalies').innerHTML = '';
 
   try {
-    const [summary, financial, risk] = await Promise.all([
+    const [summary, financial, risk, anomalies] = await Promise.all([
       fetchSummary(),
       fetchFinancialAnalytics(),
       fetchRiskAnalytics(),
+      fetchAnomalies({ page: 1, page_size: 8 }),
     ]);
 
     renderKPIs(summary);
-    renderCharts(summary, financial, risk);
-    renderTopRisk(risk.top_risk_records);
+    renderCharts(financial, risk);
+    renderRecentAnomalies(anomalies.records || []);
+    renderIcons();
   } catch (err) {
     showError('dashboard-kpis', err.message);
-    showError('dashboard-charts', '');
+    document.getElementById('dashboard-charts').innerHTML = '';
   }
 }
 
@@ -44,53 +47,75 @@ function renderKPIs(summary) {
   const t  = summary.totals || {};
   const ac = summary.anomaly_counts || {};
   const rd = summary.risk_distribution || [];
-
-  const highRisk = rd.find(r => r.risk_level === 'HIGH')?.count || 0;
-  const critRisk = rd.find(r => r.risk_level === 'CRITICAL')?.count || 0;
+  const highCount = rd.find(r => r.risk_level === 'HIGH')?.count || 0;
+  const critCount = rd.find(r => r.risk_level === 'CRITICAL')?.count || 0;
 
   document.getElementById('dashboard-kpis').innerHTML = `
     <div class="kpi-grid">
-      <div class="kpi-card blue">
-        <div class="kpi-label">Total MP Records</div>
+      <div class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">MP / Constituency Records</span>
+          <span class="kpi-icon-wrap"><i data-lucide="database" class="icon icon-sm"></i></span>
+        </div>
         <div class="kpi-value">${(t.total_records || 0).toLocaleString()}</div>
-        <div class="kpi-sub">${summary.state_count} states / UTs</div>
+        <div class="kpi-sub">${summary.state_count || 0} states &amp; UTs covered</div>
       </div>
-      <div class="kpi-card green">
-        <div class="kpi-label">Total Allocated</div>
+
+      <div class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">Total Allocation</span>
+          <span class="kpi-icon-wrap"><i data-lucide="landmark" class="icon icon-sm"></i></span>
+        </div>
         <div class="kpi-value">${fmtCrore(t.total_allocated)}</div>
-        <div class="kpi-sub">Across all constituencies</div>
+        <div class="kpi-sub">Cumulative entitlement</div>
       </div>
-      <div class="kpi-card blue">
-        <div class="kpi-label">Total Expenditure</div>
+
+      <div class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">Total Expenditure</span>
+          <span class="kpi-icon-wrap"><i data-lucide="indian-rupee" class="icon icon-sm"></i></span>
+        </div>
         <div class="kpi-value">${fmtCrore(t.total_expenditure)}</div>
-        <div class="kpi-sub">Avg utilization: ${fmt(t.avg_utilization)}%</div>
+        <div class="kpi-sub">Reported spending</div>
       </div>
-      <div class="kpi-card yellow">
-        <div class="kpi-label">Completed Works</div>
-        <div class="kpi-value">${(t.total_completed_works || 0).toLocaleString()}</div>
-        <div class="kpi-sub">of ${(t.total_recommended_works || 0).toLocaleString()} recommended</div>
+
+      <div class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">Average Utilization</span>
+          <span class="kpi-icon-wrap"><i data-lucide="percent" class="icon icon-sm"></i></span>
+        </div>
+        <div class="kpi-value">${fmt(t.avg_utilization)}%</div>
+        <div class="kpi-sub">Mean across all records</div>
       </div>
-      <div class="kpi-card orange">
-        <div class="kpi-label">Flagged Anomalies</div>
+
+      <div class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">Completed Works</span>
+          <span class="kpi-icon-wrap"><i data-lucide="check-square" class="icon icon-sm"></i></span>
+        </div>
+        <div class="kpi-value">${Math.round(t.total_completed_works || 0).toLocaleString()}</div>
+        <div class="kpi-sub">of ${Math.round(t.total_recommended_works || 0).toLocaleString()} recommended</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">Detected Anomalies</span>
+          <span class="kpi-icon-wrap"><i data-lucide="shield-alert" class="icon icon-sm"></i></span>
+        </div>
         <div class="kpi-value">${ac.flagged_count || 0}</div>
-        <div class="kpi-sub">Isolation Forest model</div>
-      </div>
-      <div class="kpi-card red">
-        <div class="kpi-label">High / Critical Risk</div>
-        <div class="kpi-value">${highRisk + critRisk}</div>
-        <div class="kpi-sub">Records for review</div>
+        <div class="kpi-sub">${highCount + critCount} high/critical risk</div>
       </div>
     </div>`;
 }
 
-function renderCharts(summary, financial, risk) {
+function renderCharts(financial, risk) {
   document.getElementById('dashboard-charts').innerHTML = `
     <div class="charts-grid">
       <div class="card">
         <div class="card-header">
           <div>
-            <div class="card-title">Allocation vs Expenditure by State</div>
-            <div class="card-subtitle">Top 15 states by allocation (₹ Crore)</div>
+            <div class="card-title">Allocation vs. Expenditure by State</div>
+            <div class="card-subtitle">Top 12 states by cumulative allocation (₹ Crore)</div>
           </div>
         </div>
         <div class="card-body">
@@ -102,7 +127,7 @@ function renderCharts(summary, financial, risk) {
         <div class="card-header">
           <div>
             <div class="card-title">Fund Utilization Distribution</div>
-            <div class="card-subtitle">MP records by utilization percentage band</div>
+            <div class="card-subtitle">Distribution of MP records across utilization bands</div>
           </div>
         </div>
         <div class="card-body">
@@ -113,8 +138,8 @@ function renderCharts(summary, financial, risk) {
       <div class="card">
         <div class="card-header">
           <div>
-            <div class="card-title">Risk Level Distribution</div>
-            <div class="card-subtitle">Records by composite risk score</div>
+            <div class="card-title">Analytical Risk Distribution</div>
+            <div class="card-subtitle">Classification across all 775 constituency records</div>
           </div>
         </div>
         <div class="card-body">
@@ -125,8 +150,8 @@ function renderCharts(summary, financial, risk) {
       <div class="card">
         <div class="card-header">
           <div>
-            <div class="card-title">Average Utilization by State</div>
-            <div class="card-subtitle">Bottom 20 states (lowest first)</div>
+            <div class="card-title">Lowest Average Utilization by State</div>
+            <div class="card-subtitle">15 states/UTs with lowest mean utilization percentage</div>
           </div>
         </div>
         <div class="card-body">
@@ -135,44 +160,54 @@ function renderCharts(summary, financial, risk) {
       </div>
     </div>`;
 
-  // Draw all four charts
-  setTimeout(() => {
+  requestAnimationFrame(() => {
     drawAllocVsExp('chart-alloc-exp', financial.state_summary);
     drawUtilizationDoughnut('chart-util-doughnut', financial.utilization_bands);
     drawRiskDistribution('chart-risk-dist', risk.level_distribution);
     drawStateUtilization('chart-state-util', financial.state_summary);
-  }, 50);
+  });
 }
 
-function renderTopRisk(records) {
-  if (!records?.length) return;
+function renderRecentAnomalies(records) {
+  const container = document.getElementById('dashboard-recent-anomalies');
+  if (!records.length) {
+    container.innerHTML = '';
+    return;
+  }
 
   const rows = records.map(r => `
-    <tr>
-      <td class="primary">${r.mp_name}</td>
-      <td>${r.state}</td>
-      <td>${r.constituency}</td>
-      <td>${fmt(r.utilization_percentage)}%</td>
-      <td>${fmt(r.completion_rate)}%</td>
-      <td><strong>${fmt(r.risk_score, 1)}</strong></td>
+    <tr class="clickable" onclick="window._inspectRecord('${escapeHtml(r.id)}')">
+      <td class="primary">${escapeHtml(r.mp_name)}</td>
+      <td>${escapeHtml(r.constituency)}, ${escapeHtml(r.state)}</td>
+      <td>${riskBadge(r.anomaly_level)}</td>
+      <td class="num">${fmt(r.risk_score, 1)} / 100</td>
       <td>${riskBadge(r.risk_level)}</td>
+      <td class="num">
+        <button class="btn btn-outline btn-sm" onclick="event.stopPropagation(); window._inspectRecord('${escapeHtml(r.id)}')">
+          View details
+        </button>
+      </td>
     </tr>`).join('');
 
-  document.getElementById('dashboard-top-risk').innerHTML = `
-    <div class="card" style="margin-top:16px">
+  container.innerHTML = `
+    <div class="card">
       <div class="card-header">
         <div>
-          <div class="card-title">Top 10 High-Risk Records</div>
-          <div class="card-subtitle">Sorted by composite risk score</div>
+          <div class="card-title">Flagged Anomalies for Review</div>
+          <div class="card-subtitle">Highest-scoring Isolation Forest outliers — click any record to inspect evidence</div>
         </div>
+        <button class="btn btn-outline btn-sm" onclick="window._nav('anomalies')">View all anomalies</button>
       </div>
-      <div class="table-wrapper" style="border:none;border-radius:0;box-shadow:none">
+      <div class="table-wrapper" style="border:none;border-radius:0">
         <table>
           <thead>
             <tr>
-              <th>MP Name</th><th>State</th><th>Constituency</th>
-              <th>Utilization</th><th>Completion</th>
-              <th>Risk Score</th><th>Level</th>
+              <th>MP / Record</th>
+              <th>Location</th>
+              <th>Anomaly Level</th>
+              <th class="num">Risk Score</th>
+              <th>Risk Class</th>
+              <th class="num">Action</th>
             </tr>
           </thead>
           <tbody>${rows}</tbody>
